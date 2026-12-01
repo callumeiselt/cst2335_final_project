@@ -1,0 +1,21 @@
+CREATE TABLE reservations (
+    id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    customer_id INTEGER NOT NULL,
+    flight_id INTEGER NOT NULL,
+    travel_date TEXT NOT NULL
+);
+
+saveReservation: INSERT INTO reservations (name, customer_id, flight_id, travel_date)
+    VALUES (:name, :customerId, :flightId, :travelDate);
+
+getAllReservations: SELECT * FROM reservations ORDER BY travel_date;
+
+updateReservation: UPDATE reservations
+    SET name = :name,
+        customer_id = :customerId,
+        flight_id = :flightId,
+        travel_date = :travelDate
+    WHERE id = :id;
+
+deleteReservation: DELETE FROM reservations WHERE id = :id;
