@@ -1,0 +1,19 @@
+CREATE TABLE airplane_records (
+  id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+  airplane_type TEXT NOT NULL,
+  passengers INTEGER NOT NULL,
+  max_speed_kmh INTEGER NOT NULL,
+  range_km INTEGER NOT NULL
+);
+
+saveAirplane: INSERT INTO airplane_records (airplane_type, passengers, max_speed_kmh, range_km)
+  VALUES (:airplaneType, :passengers, :maxSpeedKmh, :rangeKm);
+
+getAllAirplanes: SELECT * FROM airplane_records;
+
+updateAirplane: UPDATE airplane_records
+  SET airplane_type = :airplaneType, passengers = :passengers,
+      max_speed_kmh = :maxSpeedKmh, range_km = :rangeKm
+  WHERE id = :id;
+
+deleteAirplane: DELETE FROM airplane_records WHERE id = :id;
