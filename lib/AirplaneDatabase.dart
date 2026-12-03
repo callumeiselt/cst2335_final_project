@@ -8,7 +8,7 @@ part 'AirplaneDatabase.g.dart';
   include: {'Airplane.drift'},
 )
 class AirplaneDatabase extends _$AirplaneDatabase {
-  /// Opens a database file named "airplanes", separate from the other databases.
+  /// Opens a database file named "airplanes".
   AirplaneDatabase() : super(driftDatabase(name: 'airplanes'));
 
   @override

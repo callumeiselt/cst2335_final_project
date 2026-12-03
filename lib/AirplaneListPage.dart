@@ -1,98 +1,17 @@
+import 'dart:convert';
+
+import 'package:encrypted_shared_preferences/encrypted_shared_preferences.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:encrypted_shared_preferences/encrypted_shared_preferences.dart';
+
 import 'AirplaneRepository.dart';
 
-/// The text shown on the Airplane page, one map per language.
-/// The two languages are American English and British English.
-/// To add another language, add one more map with the same keys.
-const Map<String, Map<String, String>> _text = {
-  'en_US': {
-    'title': 'Airplane List',
-    'help': 'Help',
-    'language': 'Language',
-    'add': 'Add Airplane',
-    'empty': 'There are no airplanes yet',
-    'selectOrAdd': 'Select an airplane or press Add Airplane',
-    'newTitle': 'New Airplane',
-    'idTitle': 'Airplane ID',
-    'type': 'Airplane type (e.g. Airbus A350)',
-    'passengers': 'Number of passengers',
-    'speed': 'Maximum speed (km/h)',
-    'range': 'Range (kilometers)',
-    'required': 'Required',
-    'mustBeNumber': 'Enter a number greater than 0',
-    'submit': 'Submit',
-    'cancel': 'Cancel',
-    'update': 'Update',
-    'delete': 'Delete',
-    'close': 'Close',
-    'copy': 'Copy',
-    'blank': 'Blank',
-    'ok': 'OK',
-    'copyTitle': 'Copy previous airplane?',
-    'copyBody':
-        'Copy the fields from the last airplane you added, or start with a blank form?',
-    'deleteTitle': 'Delete airplane?',
-    'deleteBody': 'This cannot be undone.',
-    'fillAll': 'Please fill in all fields with valid values.',
-    'added': 'Airplane added.',
-    'updated': 'Airplane updated.',
-    'deleted': 'Airplane deleted.',
-    'helpTitle': 'How to use this page',
-    'helpBody': '1. Press "Add Airplane" to open the form.\n'
-        '2. Fill in every field and press Submit.\n'
-        '3. Tap an airplane in the list to see its details.\n'
-        '4. Press Update to save changes or Delete to remove the airplane.\n'
-        '5. Use the language button to switch between American and British English.',
-    'passengersWord': 'passengers',
-  },
-  'en_GB': {
-    'title': 'Aeroplane List',
-    'help': 'Help',
-    'language': 'Language',
-    'add': 'Add Aeroplane',
-    'empty': 'There are no aeroplanes yet',
-    'selectOrAdd': 'Select an aeroplane or press Add Aeroplane',
-    'newTitle': 'New Aeroplane',
-    'idTitle': 'Aeroplane ID',
-    'type': 'Aeroplane type (e.g. Airbus A350)',
-    'passengers': 'Number of passengers',
-    'speed': 'Maximum speed (km/h)',
-    'range': 'Range (kilometres)',
-    'required': 'Required',
-    'mustBeNumber': 'Enter a number greater than 0',
-    'submit': 'Submit',
-    'cancel': 'Cancel',
-    'update': 'Update',
-    'delete': 'Delete',
-    'close': 'Close',
-    'copy': 'Copy',
-    'blank': 'Blank',
-    'ok': 'OK',
-    'copyTitle': 'Copy previous aeroplane?',
-    'copyBody':
-        'Copy the fields from the last aeroplane you added, or start with a blank form?',
-    'deleteTitle': 'Delete aeroplane?',
-    'deleteBody': 'This cannot be undone.',
-    'fillAll': 'Please fill in all fields with valid values.',
-    'added': 'Aeroplane added.',
-    'updated': 'Aeroplane updated.',
-    'deleted': 'Aeroplane deleted.',
-    'helpTitle': 'How to use this page',
-    'helpBody': '1. Press "Add Aeroplane" to open the form.\n'
-        '2. Fill in every field and press Submit.\n'
-        '3. Tap an aeroplane in the list to see its details.\n'
-        '4. Press Update to save changes or Delete to remove the aeroplane.\n'
-        '5. Use the language button to switch between American and British English.',
-    'passengersWord': 'passengers',
-  },
-};
-
 /// The Airplane List part of the project.
-/// Tablet / desktop landscape: the list is on the left and the form is on the right.
-/// Phone / portrait: the form replaces the list.
+///
+/// On a tablet or desktop in landscape the list is on the left and the form
+/// is on the right. On a phone (or in portrait) the form replaces the list.
 class AirplaneListPage extends StatefulWidget {
+  /// Creates the Airplane List page.
   const AirplaneListPage({super.key});
 
   @override
@@ -101,19 +20,38 @@ class AirplaneListPage extends StatefulWidget {
 
 /// Holds everything that changes on the Airplane List page.
 class AirplaneListPageState extends State<AirplaneListPage> {
-  /// Saves the previous airplane (and the chosen language), encrypted.
+  /// Saves the previous airplane and the chosen language, encrypted.
   final EncryptedSharedPreferences _prefs = EncryptedSharedPreferences();
 
+  /// Preference key: type of the last airplane that was added.
   static const String _kType = 'lastAirplaneType';
+
+  /// Preference key: passengers of the last airplane that was added.
   static const String _kPassengers = 'lastAirplanePassengers';
+
+  /// Preference key: maximum speed of the last airplane that was added.
   static const String _kSpeed = 'lastAirplaneSpeed';
+
+  /// Preference key: range of the last airplane that was added.
   static const String _kRange = 'lastAirplaneRange';
+
+  /// Preference key: the language the user picked.
   static const String _kLanguage = 'airplaneLanguage';
 
-  /// The language in use: 'en_US' or 'en_GB'.
-  String _lang = 'en_US';
+  /// The languages the page supports, and the JSON file each one is loaded from.
+  static const Map<String, String> _languageFiles = {
+    'en': 'assets/i18n/en.json',
+    'fr': 'assets/i18n/fr.json',
+    'es': 'assets/i18n/es.json',
+  };
 
-  /// The airplanes shown in the list (kept in AirplaneRepository).
+  /// The loaded translations: language code -> (key -> text).
+  final Map<String, Map<String, String>> _strings = {};
+
+  /// The language in use: 'en', 'fr' or 'es'.
+  String _lang = 'en';
+
+  /// The airplanes shown in the list (kept in [AirplaneRepository]).
   List<Airplane> get airplanes => AirplaneRepository.airplanes;
 
   /// The airplane that was tapped. null means none is selected.
@@ -122,19 +60,27 @@ class AirplaneListPageState extends State<AirplaneListPage> {
   /// True while the "new airplane" form is open.
   bool adding = false;
 
-  /// True until the database has finished loading.
+  /// True until the database and translations have finished loading.
   bool _loading = true;
 
   /// True after a failed submit, so bad fields show an error.
   bool _showErrors = false;
 
+  /// Controller for the airplane type field.
   late TextEditingController _type;
+
+  /// Controller for the passengers field.
   late TextEditingController _passengers;
+
+  /// Controller for the maximum speed field.
   late TextEditingController _speed;
+
+  /// Controller for the range field.
   late TextEditingController _range;
 
   /// Looks up a piece of text in the current language.
-  String t(String key) => _text[_lang]![key] ?? key;
+  /// Returns the key itself if the text is missing.
+  String t(String key) => _strings[_lang]?[key] ?? key;
 
   @override
   void initState() {
@@ -143,16 +89,20 @@ class AirplaneListPageState extends State<AirplaneListPage> {
     _passengers = TextEditingController();
     _speed = TextEditingController();
     _range = TextEditingController();
-
-    // Open the database, load the saved airplanes and the saved language.
     _startUp();
   }
 
-  /// Loads the database and the saved language, then shows the page.
+  /// Loads the translations, the database and the saved language,
+  /// then shows the page.
   Future<void> _startUp() async {
+    for (final MapEntry<String, String> e in _languageFiles.entries) {
+      final String raw = await rootBundle.loadString(e.value);
+      final Map<String, dynamic> decoded = jsonDecode(raw) as Map<String, dynamic>;
+      _strings[e.key] = decoded.map((k, v) => MapEntry(k, v.toString()));
+    }
     await AirplaneRepository.init();
     final String saved = await _prefs.getString(_kLanguage);
-    if (_text.containsKey(saved)) _lang = saved;
+    if (_languageFiles.containsKey(saved)) _lang = saved;
     if (mounted) {
       setState(() {
         _loading = false;
@@ -177,14 +127,14 @@ class AirplaneListPageState extends State<AirplaneListPage> {
     _range.text = range;
   }
 
-  /// Shows a Snackbar with a message.
+  /// Shows a Snackbar with [message].
   void _snack(String message) {
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
+      SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
     );
   }
 
-  /// Turns the text in a field into a whole number, or null if it is not one.
+  /// Turns the text in [c] into a whole number, or null if it is not one.
   int? _number(TextEditingController c) => int.tryParse(c.text.trim());
 
   /// True when the type is filled in and the three numbers are greater than 0.
@@ -201,7 +151,7 @@ class AirplaneListPageState extends State<AirplaneListPage> {
         r > 0;
   }
 
-  /// Switches the language and remembers the choice.
+  /// Switches to [lang] and remembers the choice.
   Future<void> _setLanguage(String lang) async {
     setState(() {
       _lang = lang;
@@ -209,7 +159,7 @@ class AirplaneListPageState extends State<AirplaneListPage> {
     await _prefs.setString(_kLanguage, lang);
   }
 
-  /// Saves the airplane in EncryptedSharedPreferences so it can be copied next time.
+  /// Saves [a] in EncryptedSharedPreferences so it can be copied next time.
   Future<void> _saveLastAirplane(Airplane a) async {
     await _prefs.setString(_kType, a.type);
     await _prefs.setString(_kPassengers, a.passengers.toString());
@@ -232,16 +182,16 @@ class AirplaneListPageState extends State<AirplaneListPage> {
         context: context,
         barrierDismissible: false,
         builder: (BuildContext dialogContext) => AlertDialog(
-          title: Text(t('copyTitle')),
-          content: Text(t('copyBody')),
+          title: Text(t('airplane_copy_title')),
+          content: Text(t('airplane_copy_body')),
           actions: [
             TextButton(
-              onPressed: () => Navigator.pop(dialogContext, true),
-              child: Text(t('copy')),
-            ),
-            TextButton(
               onPressed: () => Navigator.pop(dialogContext, false),
-              child: Text(t('blank')),
+              child: Text(t('airplane_blank')),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: Text(t('airplane_copy')),
             ),
           ],
         ),
@@ -262,7 +212,7 @@ class AirplaneListPageState extends State<AirplaneListPage> {
     });
   }
 
-  /// Called when an airplane in the list is tapped. Shows its details in the form.
+  /// Called when [a] is tapped in the list. Shows its details in the form.
   void _selectAirplane(Airplane a) {
     setState(() {
       adding = false;
@@ -283,13 +233,14 @@ class AirplaneListPageState extends State<AirplaneListPage> {
     });
   }
 
-  /// Submit button: checks all fields, then adds the airplane to the database and list.
+  /// Submit button: checks all fields, then adds the airplane to the
+  /// database and the list.
   Future<void> _submit() async {
     if (!_allValid()) {
       setState(() {
         _showErrors = true;
       });
-      _snack(t('fillAll'));
+      _snack(t('airplane_fill_all'));
       return;
     }
 
@@ -309,7 +260,7 @@ class AirplaneListPageState extends State<AirplaneListPage> {
       _showErrors = false;
       _fillForm('', '', '', '');
     });
-    _snack(t('added'));
+    _snack(t('airplane_added'));
   }
 
   /// Update button: saves the changed details of the selected airplane.
@@ -318,7 +269,7 @@ class AirplaneListPageState extends State<AirplaneListPage> {
       setState(() {
         _showErrors = true;
       });
-      _snack(t('fillAll'));
+      _snack(t('airplane_fill_all'));
       return;
     }
 
@@ -337,24 +288,29 @@ class AirplaneListPageState extends State<AirplaneListPage> {
       selectedItem = updated;
       _showErrors = false;
     });
-    _snack(t('updated'));
+    _snack(t('airplane_updated'));
   }
 
-  /// Delete button: asks first, then removes the airplane from the database and list.
+  /// Delete button: asks first, then removes the airplane from the
+  /// database and the list.
   Future<void> _delete() async {
     final bool? sure = await showDialog<bool>(
       context: context,
       builder: (BuildContext dialogContext) => AlertDialog(
-        title: Text(t('deleteTitle')),
-        content: Text('${selectedItem!.type}\n${t('deleteBody')}'),
+        title: Text(t('airplane_delete_title')),
+        content: Text('${selectedItem!.type}\n${t('airplane_delete_body')}'),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: Text(t('delete')),
-          ),
-          TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
-            child: Text(t('cancel')),
+            child: Text(t('airplane_cancel')),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(dialogContext).colorScheme.error,
+              foregroundColor: Theme.of(dialogContext).colorScheme.onError,
+            ),
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(t('airplane_delete')),
           ),
         ],
       ),
@@ -369,7 +325,7 @@ class AirplaneListPageState extends State<AirplaneListPage> {
       selectedItem = null;
       _fillForm('', '', '', '');
     });
-    _snack(t('deleted'));
+    _snack(t('airplane_deleted'));
   }
 
   /// The help action in the ActionBar: shows how to use this page.
@@ -377,28 +333,30 @@ class AirplaneListPageState extends State<AirplaneListPage> {
     showDialog<void>(
       context: context,
       builder: (BuildContext dialogContext) => AlertDialog(
-        title: Text(t('helpTitle')),
-        content: Text(t('helpBody')),
+        icon: const Icon(Icons.help_outline),
+        title: Text(t('airplane_help_title')),
+        content: SingleChildScrollView(child: Text(t('airplane_help_body'))),
         actions: [
-          TextButton(
+          FilledButton(
             onPressed: () => Navigator.pop(dialogContext),
-            child: Text(t('ok')),
+            child: Text(t('airplane_ok')),
           ),
         ],
       ),
     );
   }
 
-  /// Builds one text field. Shows an error after a failed submit.
+  /// Builds one text field with the label [label] and the controller
+  /// [controller]. Shows an error after a failed submit.
   /// When [numeric] is true only digits can be typed.
   Widget _field(String label, TextEditingController controller,
-      {bool numeric = false}) {
+      {bool numeric = false, IconData? icon}) {
     String? error;
     if (_showErrors) {
       if (controller.text.trim().isEmpty) {
-        error = t('required');
+        error = t('airplane_required');
       } else if (numeric && (_number(controller) ?? 0) <= 0) {
-        error = t('mustBeNumber');
+        error = t('airplane_must_be_number');
       }
     }
 
@@ -408,11 +366,12 @@ class AirplaneListPageState extends State<AirplaneListPage> {
         controller: controller,
         keyboardType: numeric ? TextInputType.number : TextInputType.text,
         inputFormatters:
-            numeric ? [FilteringTextInputFormatter.digitsOnly] : null,
+        numeric ? [FilteringTextInputFormatter.digitsOnly] : null,
         decoration: InputDecoration(
           border: const OutlineInputBorder(),
           labelText: label,
           errorText: error,
+          prefixIcon: icon == null ? null : Icon(icon),
         ),
       ),
     );
@@ -420,99 +379,148 @@ class AirplaneListPageState extends State<AirplaneListPage> {
 
   /// The list side: the Add Airplane button and the list of airplanes.
   Widget listPage() {
+    final ColorScheme colors = Theme.of(context).colorScheme;
+
     return Padding(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(16),
       child: Column(
         children: [
           SizedBox(
             width: double.infinity,
             height: 52,
-            child: ElevatedButton.icon(
+            child: FilledButton.icon(
               onPressed: _startAdd,
               icon: const Icon(Icons.add),
-              label: Text(t('add')),
+              label: Text(t('airplane_add')),
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 16),
           Expanded(
             child: airplanes.isEmpty
-                ? Center(child: Text(t('empty')))
-                : ListView.builder(
-                    itemCount: airplanes.length,
-                    itemBuilder: (context, rowNum) {
-                      final Airplane a = airplanes[rowNum];
-                      return Card(
-                        child: ListTile(
-                          leading: const Icon(Icons.airplanemode_active),
-                          title: Text(a.type),
-                          subtitle: Text(
-                              '${a.passengers} ${t('passengersWord')} · ${a.maxSpeed} km/h · ${a.range} km'),
-                          selected: selectedItem?.id == a.id,
-                          onTap: () => _selectAirplane(a),
-                        ),
-                      );
-                    },
+                ? Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.airplanemode_inactive,
+                      size: 56, color: colors.outline),
+                  const SizedBox(height: 12),
+                  Text(t('airplane_empty'),
+                      style: TextStyle(color: colors.outline)),
+                ],
+              ),
+            )
+                : ListView.separated(
+              itemCount: airplanes.length,
+              separatorBuilder: (context, i) => const SizedBox(height: 8),
+              itemBuilder: (context, rowNum) {
+                final Airplane a = airplanes[rowNum];
+                final bool isSelected = selectedItem?.id == a.id;
+                return Card(
+                  margin: EdgeInsets.zero,
+                  color: isSelected ? colors.primaryContainer : null,
+                  child: ListTile(
+                    leading: CircleAvatar(
+                      backgroundColor: colors.primary,
+                      foregroundColor: colors.onPrimary,
+                      child: const Icon(Icons.airplanemode_active),
+                    ),
+                    title: Text(a.type,
+                        style:
+                        const TextStyle(fontWeight: FontWeight.w600)),
+                    subtitle: Text(
+                        '${a.passengers} ${t('airplane_passengers_word')}  ·  ${a.maxSpeed} km/h  ·  ${a.range} km'),
+                    trailing: const Icon(Icons.chevron_right),
+                    selected: isSelected,
+                    onTap: () => _selectAirplane(a),
                   ),
+                );
+              },
+            ),
           ),
         ],
       ),
     );
   }
 
-  /// The form side: used for a new airplane and for the details of a selected one.
+  /// The form side: used for a new airplane and for the details of a
+  /// selected one.
   Widget detailsPage() {
+    final ColorScheme colors = Theme.of(context).colorScheme;
+
     if (!adding && selectedItem == null) {
       return Center(
-        child: Text(t('selectOrAdd')),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.touch_app_outlined, size: 56, color: colors.outline),
+            const SizedBox(height: 12),
+            Text(t('airplane_select_or_add'),
+                style: TextStyle(color: colors.outline)),
+          ],
+        ),
       );
     }
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            adding
-                ? t('newTitle')
-                : '${t('idTitle')}: ${selectedItem!.id}',
-            style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+      child: Card(
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                adding
+                    ? t('airplane_new_title')
+                    : '${t('airplane_id_title')}: ${selectedItem!.id}',
+                style: Theme.of(context).textTheme.headlineSmall,
+              ),
+              const SizedBox(height: 20),
+              _field(t('airplane_type'), _type, icon: Icons.flight),
+              _field(t('airplane_passengers'), _passengers,
+                  numeric: true, icon: Icons.people),
+              _field(t('airplane_speed'), _speed,
+                  numeric: true, icon: Icons.speed),
+              _field(t('airplane_range'), _range,
+                  numeric: true, icon: Icons.straighten),
+              const SizedBox(height: 4),
+              Wrap(
+                spacing: 12,
+                runSpacing: 12,
+                children: adding
+                    ? [
+                  FilledButton.icon(
+                    onPressed: _submit,
+                    icon: const Icon(Icons.check),
+                    label: Text(t('airplane_submit')),
+                  ),
+                  OutlinedButton(
+                    onPressed: _closeForm,
+                    child: Text(t('airplane_cancel')),
+                  ),
+                ]
+                    : [
+                  FilledButton.icon(
+                    onPressed: _update,
+                    icon: const Icon(Icons.save),
+                    label: Text(t('airplane_update')),
+                  ),
+                  OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                        foregroundColor: colors.error),
+                    onPressed: _delete,
+                    icon: const Icon(Icons.delete_outline),
+                    label: Text(t('airplane_delete')),
+                  ),
+                  TextButton(
+                    onPressed: _closeForm,
+                    child: Text(t('airplane_close')),
+                  ),
+                ],
+              ),
+            ],
           ),
-          const SizedBox(height: 16),
-          _field(t('type'), _type),
-          _field(t('passengers'), _passengers, numeric: true),
-          _field(t('speed'), _speed, numeric: true),
-          _field(t('range'), _range, numeric: true),
-          Wrap(
-            spacing: 12,
-            runSpacing: 12,
-            children: adding
-                ? [
-                    ElevatedButton(
-                      onPressed: _submit,
-                      child: Text(t('submit')),
-                    ),
-                    OutlinedButton(
-                      onPressed: _closeForm,
-                      child: Text(t('cancel')),
-                    ),
-                  ]
-                : [
-                    ElevatedButton(
-                      onPressed: _update,
-                      child: Text(t('update')),
-                    ),
-                    ElevatedButton(
-                      onPressed: _delete,
-                      child: Text(t('delete')),
-                    ),
-                    OutlinedButton(
-                      onPressed: _closeForm,
-                      child: Text(t('close')),
-                    ),
-                  ],
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -526,6 +534,7 @@ class AirplaneListPageState extends State<AirplaneListPage> {
       return Row(
         children: [
           Expanded(flex: 2, child: listPage()),
+          const VerticalDivider(width: 1),
           Expanded(flex: 3, child: detailsPage()),
         ],
       );
@@ -543,20 +552,21 @@ class AirplaneListPageState extends State<AirplaneListPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(t('title')),
+        title: Text(t('airplane_title')),
         actions: [
           PopupMenuButton<String>(
             icon: const Icon(Icons.language),
-            tooltip: t('language'),
+            tooltip: t('airplane_language'),
             onSelected: _setLanguage,
             itemBuilder: (context) => const [
-              PopupMenuItem(value: 'en_US', child: Text('English (US)')),
-              PopupMenuItem(value: 'en_GB', child: Text('English (UK)')),
+              PopupMenuItem(value: 'en', child: Text('English')),
+              PopupMenuItem(value: 'fr', child: Text('Français')),
+              PopupMenuItem(value: 'es', child: Text('Español')),
             ],
           ),
           IconButton(
             icon: const Icon(Icons.help_outline),
-            tooltip: t('help'),
+            tooltip: t('airplane_help'),
             onPressed: _showHelp,
           ),
         ],

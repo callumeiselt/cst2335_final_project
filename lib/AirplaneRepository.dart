@@ -1,4 +1,4 @@
-import 'AirplaneDatabase.dart';
+import 'AirplaneDatabase.dart' hide Airplane;
 
 /// One airplane.
 class Airplane {
@@ -24,6 +24,7 @@ class Airplane {
 
 /// Keeps the airplane list in memory and saves every change to the database.
 class AirplaneRepository {
+  /// The open database. null until [init] has run.
   static AirplaneDatabase? _db;
 
   /// The airplanes shown in the list.
