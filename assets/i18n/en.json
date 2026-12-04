@@ -38,5 +38,10 @@
   "main_flights": "Flights List",
   "main_reservations": "Reservations",
   "main_language": "Language",
-  "main_more_languages": "More languages to come"
+  "main_more_languages": "More languages to come",
+  "main_subtitle": "Manage customers, airplanes, flights and reservations",
+  "main_customers_sub": "Add and edit your customers",
+  "main_airplanes_sub": "Your fleet of airplanes",
+  "main_flights_sub": "Routes and schedules",
+  "main_reservations_sub": "Book customers onto flights"
 }

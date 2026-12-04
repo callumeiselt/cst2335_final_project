@@ -1,25 +1,40 @@
 import 'package:flutter/material.dart';
 import 'FlightRepository.dart';
 
+/// The Flight List part of the project.
+///
+/// On a wide screen the list and the form are side by side.
+/// On a narrow screen they are shown one at a time.
 class FlightListPage extends StatefulWidget {
+  /// Creates the Flight List page.
   const FlightListPage({super.key});
 
   @override
   State<FlightListPage> createState() => _FlightListPageState();
 }
 
+/// Holds everything that changes on the Flight List page.
 class _FlightListPageState extends State<FlightListPage> {
+  /// Controller for the departure city field.
   final TextEditingController _departure = TextEditingController();
+  /// Controller for the destination city field.
   final TextEditingController _destination = TextEditingController();
+  /// Controller for the departure time field.
   final TextEditingController _departureTime = TextEditingController();
+  /// Controller for the arrival time field.
   final TextEditingController _arrivalTime = TextEditingController();
 
+  /// The flight that was tapped. null means none is selected.
   Flight? _selectedFlight;
 
+  /// True while the form is open (for a new flight or a selected one).
   bool _showForm = false;
+  /// True after a failed submit, so empty fields show an error.
   bool _showErrors = false;
+  /// True until the database has finished loading.
   bool _isLoading = true;
 
+  /// The language in use: 'US' for American English or 'UK' for British English.
   String _language = 'US';
 
   @override
@@ -28,6 +43,7 @@ class _FlightListPageState extends State<FlightListPage> {
     _loadFlights();
   }
 
+  /// Opens the database and loads the saved flights, then shows the page.
   Future<void> _loadFlights() async {
     try {
       await FlightRepository.init();
@@ -57,12 +73,14 @@ class _FlightListPageState extends State<FlightListPage> {
     super.dispose();
   }
 
+  /// Shows a Snackbar with [message].
   void _showMessage(String message) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(message)),
     );
   }
 
+  /// True when all four form fields have text in them.
   bool _allFilled() {
     return _departure.text.trim().isNotEmpty &&
         _destination.text.trim().isNotEmpty &&
@@ -70,6 +88,7 @@ class _FlightListPageState extends State<FlightListPage> {
         _arrivalTime.text.trim().isNotEmpty;
   }
 
+  /// Turns text like "9:30 AM" into a [TimeOfDay], or null if it is not in that format.
   TimeOfDay? _parseTime(String value) {
     final match = RegExp(
       r'^(\d{1,2}):(\d{2})\s*(AM|PM)$',
@@ -97,6 +116,7 @@ class _FlightListPageState extends State<FlightListPage> {
     return TimeOfDay(hour: hour, minute: minute);
   }
 
+  /// Opens the time picker for [controller], starting at its current time or [defaultTime], and writes the chosen time back.
   Future<void> _pickTime(
       TextEditingController controller,
       TimeOfDay defaultTime,
@@ -116,6 +136,7 @@ class _FlightListPageState extends State<FlightListPage> {
     }
   }
 
+  /// Builds one text field. When [isTime] is true, tapping it calls [onTap] (the time picker).
   Widget _field(
       String label,
       TextEditingController controller, {
@@ -142,6 +163,7 @@ class _FlightListPageState extends State<FlightListPage> {
     );
   }
 
+  /// Empties the form and clears the selection and errors.
   void _clearForm() {
     _departure.clear();
     _destination.clear();
@@ -152,6 +174,7 @@ class _FlightListPageState extends State<FlightListPage> {
     _showErrors = false;
   }
 
+  /// Add Flight button: opens an empty form.
   void _addNewFlight() {
     setState(() {
       _clearForm();
@@ -159,6 +182,7 @@ class _FlightListPageState extends State<FlightListPage> {
     });
   }
 
+  /// Called when [flight] is tapped in the list. Shows its details in the form.
   void _selectFlight(Flight flight) {
     setState(() {
       _selectedFlight = flight;
@@ -173,6 +197,7 @@ class _FlightListPageState extends State<FlightListPage> {
     });
   }
 
+  /// Submit button: checks all fields, then adds the flight to the database and list.
   Future<void> _submitFlight() async {
     setState(() {
       _showErrors = true;
@@ -204,6 +229,7 @@ class _FlightListPageState extends State<FlightListPage> {
     }
   }
 
+  /// Update button: saves the changed details of the selected flight.
   Future<void> _updateFlight() async {
     if (_selectedFlight == null) return;
 
@@ -238,6 +264,7 @@ class _FlightListPageState extends State<FlightListPage> {
     }
   }
 
+  /// Delete button: asks first, then removes the selected flight from the database and list.
   Future<void> _deleteFlight() async {
     if (_selectedFlight == null) return;
 
@@ -277,6 +304,7 @@ class _FlightListPageState extends State<FlightListPage> {
     }
   }
 
+  /// The list side: shows every flight, or a message when there are none.
   Widget _flightList() {
     if (FlightRepository.flights.isEmpty) {
       return const Center(
@@ -308,6 +336,7 @@ class _FlightListPageState extends State<FlightListPage> {
     );
   }
 
+  /// The form side: used for a new flight and for the details of a selected one.
   Widget _detailsPage() {
     return SingleChildScrollView(
       padding: const EdgeInsets.all(20),
@@ -384,6 +413,7 @@ class _FlightListPageState extends State<FlightListPage> {
     );
   }
 
+  /// The help action in the ActionBar: shows how to use this page.
   Widget _helpButton() {
     return IconButton(
       icon: const Icon(Icons.help_outline),

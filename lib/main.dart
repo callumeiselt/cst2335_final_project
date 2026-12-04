@@ -114,21 +114,46 @@ class MainPageState extends State<MainPage> {
     await _loadSavedLanguage();
   }
 
-  /// Builds one wide button with an icon, so all 4 look the same.
-  Widget _menuButton(String label, IconData icon, String route) {
-    return SizedBox(
-      width: 280,
-      height: 64,
-      child: ElevatedButton.icon(
-        style: ElevatedButton.styleFrom(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
+  /// Builds one menu card with a coloured icon, a title and a short
+  /// description. Tapping it opens [route].
+  Widget _menuCard(String title, String subtitle, IconData icon, Color color,
+      String route) {
+    return Card(
+      elevation: 2,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => _open(route),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
+          child: Row(
+            children: [
+              CircleAvatar(
+                radius: 28,
+                backgroundColor: color.withValues(alpha: 0.15),
+                child: Icon(icon, size: 30, color: color),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title,
+                        style: const TextStyle(
+                            fontSize: 20, fontWeight: FontWeight.w600)),
+                    const SizedBox(height: 2),
+                    Text(subtitle,
+                        style: TextStyle(
+                            fontSize: 14,
+                            color: Theme.of(context).colorScheme.outline)),
+                  ],
+                ),
+              ),
+              Icon(Icons.chevron_right,
+                  color: Theme.of(context).colorScheme.outline),
+            ],
           ),
-          textStyle: const TextStyle(fontSize: 20),
         ),
-        onPressed: () => _open(route),
-        icon: Icon(icon, size: 28),
-        label: Text(label),
       ),
     );
   }
@@ -150,12 +175,18 @@ class MainPageState extends State<MainPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            ListTile(
-              leading: const Icon(Icons.language),
-              title: Text(t('main_language'),
-                  style: Theme.of(context).textTheme.titleLarge),
+            Container(
+              padding: const EdgeInsets.fromLTRB(20, 28, 20, 20),
+              color: colors.primaryContainer,
+              child: Row(
+                children: [
+                  Icon(Icons.language, size: 32, color: colors.primary),
+                  const SizedBox(width: 12),
+                  Text(t('main_language'),
+                      style: Theme.of(context).textTheme.titleLarge),
+                ],
+              ),
             ),
-            const Divider(),
             for (final MapEntry<String, String> e in _languageNames.entries)
               ListTile(
                 title: Text(e.value),
@@ -188,25 +219,61 @@ class MainPageState extends State<MainPage> {
       appBar: AppBar(
         title: Text(t('main_title')),
         centerTitle: true,
+        leading: Builder(
+          builder: (context) => IconButton(
+            icon: const Icon(Icons.language),
+            tooltip: t('main_language'),
+            onPressed: () => Scaffold.of(context).openDrawer(),
+          ),
+        ),
       ),
       drawer: _languageDrawer(),
-      body: Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              _menuButton(t('main_customers'), Icons.people, '/customers'),
-              const SizedBox(height: 32),
-              _menuButton(t('main_airplanes'), Icons.airplanemode_active,
-                  '/airplanes'),
-              const SizedBox(height: 32),
-              _menuButton(
-                  t('main_flights'), Icons.flight_takeoff, '/flights'),
-              const SizedBox(height: 32),
-              _menuButton(t('main_reservations'), Icons.confirmation_number,
-                  '/reservations'),
+      body: Container(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              Theme.of(context).colorScheme.primaryContainer,
+              Theme.of(context).colorScheme.surface,
             ],
+          ),
+        ),
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 520),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.flight_takeoff,
+                      size: 64, color: Theme.of(context).colorScheme.primary),
+                  const SizedBox(height: 12),
+                  Text(
+                    t('main_subtitle'),
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                  const SizedBox(height: 28),
+                  _menuCard(t('main_customers'), t('main_customers_sub'),
+                      Icons.people, Colors.indigo, '/customers'),
+                  const SizedBox(height: 16),
+                  _menuCard(t('main_airplanes'), t('main_airplanes_sub'),
+                      Icons.airplanemode_active, Colors.teal, '/airplanes'),
+                  const SizedBox(height: 16),
+                  _menuCard(t('main_flights'), t('main_flights_sub'),
+                      Icons.flight_takeoff, Colors.orange, '/flights'),
+                  const SizedBox(height: 16),
+                  _menuCard(
+                      t('main_reservations'),
+                      t('main_reservations_sub'),
+                      Icons.confirmation_number,
+                      Colors.pink,
+                      '/reservations'),
+                ],
+              ),
+            ),
           ),
         ),
       ),

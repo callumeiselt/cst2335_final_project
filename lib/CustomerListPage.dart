@@ -6,6 +6,7 @@ import 'CustomerRepository.dart';
 /// Tablet / desktop landscape: the list is on the left and the form is on the right.
 /// Phone / portrait: the form replaces the list.
 class CustomerListPage extends StatefulWidget {
+  /// Creates the Customer List page.
   const CustomerListPage({super.key});
 
   @override
@@ -17,9 +18,13 @@ class CustomerListPageState extends State<CustomerListPage> {
   /// Saves the previous customer, encrypted, so it can be copied later.
   final EncryptedSharedPreferences _prefs = EncryptedSharedPreferences();
 
+  /// Preference key: first name of the last customer that was added.
   static const String _kFirst = 'lastCustomerFirst';
+  /// Preference key: last name of the last customer that was added.
   static const String _kLast = 'lastCustomerLast';
+  /// Preference key: address of the last customer that was added.
   static const String _kAddress = 'lastCustomerAddress';
+  /// Preference key: birthday of the last customer that was added.
   static const String _kBirthday = 'lastCustomerBirthday';
 
   /// The customers shown in the list (kept in CustomerRepository).
@@ -37,9 +42,13 @@ class CustomerListPageState extends State<CustomerListPage> {
   /// True after a failed submit, so empty fields show "Required".
   bool _showErrors = false;
 
+  /// Controller for the first name field.
   late TextEditingController _first;
+  /// Controller for the last name field.
   late TextEditingController _last;
+  /// Controller for the address field.
   late TextEditingController _address;
+  /// Controller for the birthday field.
   late TextEditingController _birthday;
 
   @override

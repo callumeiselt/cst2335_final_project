@@ -2,10 +2,15 @@ import 'CustomerDatabase.dart';
 
 /// One customer.
 class Customer {
+  /// The id the database gave this customer (0 until it is saved).
   final int id;
+  /// The customer's first name.
   final String firstName;
+  /// The customer's last name.
   final String lastName;
+  /// The customer's address.
   final String address;
+  /// The customer's birthday as text.
   final String birthday;
 
   /// id is optional so a new customer can be built before the database gives it one.
@@ -15,6 +20,7 @@ class Customer {
 
 /// Keeps the customer list in memory and saves every change to the database.
 class CustomerRepository {
+  /// The open database. null until [init] has run.
   static CustomerDatabase? _db;
 
   /// The customers shown in the list.

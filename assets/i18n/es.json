@@ -38,5 +38,10 @@
   "main_flights": "Lista de vuelos",
   "main_reservations": "Reservas",
   "main_language": "Idioma",
-  "main_more_languages": "Más idiomas próximamente"
+  "main_more_languages": "Más idiomas próximamente",
+  "main_subtitle": "Gestione clientes, aviones, vuelos y reservas",
+  "main_customers_sub": "Añada y edite sus clientes",
+  "main_airplanes_sub": "Su flota de aviones",
+  "main_flights_sub": "Rutas y horarios",
+  "main_reservations_sub": "Reserve vuelos para sus clientes"
 }

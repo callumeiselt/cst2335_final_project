@@ -2,10 +2,15 @@ import 'ReservationDatabase.dart';
 
 /// Represents a reservation made by a customer.
 class Reservation {
+  /// The id the database gave this reservation (0 until it is saved).
   final int id;
+  /// The name the reservation is under.
   final String name;
+  /// The id of the customer who made the reservation.
   final int customerId;
+  /// The id of the flight that was reserved.
   final int flightId;
+  /// The travel date as text.
   final String travelDate;
 
   /// Creates a reservation.
@@ -20,6 +25,7 @@ class Reservation {
 
 /// Manages reservations in the database.
 class ReservationRepository {
+  /// The open database. null until [init] has run.
   static ReservationDatabase? _db;
 
   /// Stores reservations currently loaded from the database.

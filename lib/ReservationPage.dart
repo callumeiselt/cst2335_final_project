@@ -7,33 +7,47 @@ import 'ReservationRepository.dart';
 
 /// Page used to create and manage airline reservations.
 class ReservationPage extends StatefulWidget {
+  /// Creates the Reservation page.
   const ReservationPage({super.key});
 
   @override
   State<ReservationPage> createState() => _ReservationPageState();
 }
 
+/// Holds everything that changes on the Reservation page.
 class _ReservationPageState extends State<ReservationPage> {
+  /// Saves the last reservation name, encrypted, for the next launch.
   final EncryptedSharedPreferences _prefs =
   EncryptedSharedPreferences();
 
+  /// Controller for the reservation name field.
   final TextEditingController _nameController =
   TextEditingController();
 
+  /// Preference key: the last reservation name that was typed.
   static const String _lastNameKey = 'lastReservationName';
 
+  /// The customer chosen for the reservation.
   Customer? _selectedCustomer;
+  /// The flight chosen for the reservation.
   Flight? _selectedFlight;
+  /// The reservation that was tapped. null means none is selected.
   Reservation? _selectedReservation;
 
+  /// The travel date chosen for the reservation.
   DateTime? _travelDate;
 
+  /// True until the databases have finished loading.
   bool _loading = true;
+  /// True while the "new reservation" form is open.
   bool _adding = false;
+  /// True after a failed submit, so missing fields show an error.
   bool _showErrors = false;
 
+  /// The language in use: 'US' for American English or 'UK' for British English.
   String _language = 'US';
 
+  /// The reservations shown in the list (kept in [ReservationRepository]).
   List<Reservation> get _reservations =>
       ReservationRepository.reservations;
 
