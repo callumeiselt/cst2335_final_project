@@ -4,6 +4,7 @@ import 'package:encrypted_shared_preferences/encrypted_shared_preferences.dart';
 import 'CustomerRepository.dart';
 import 'FlightRepository.dart';
 import 'ReservationRepository.dart';
+import 'AppTranslations.dart';
 
 /// Page used to create and manage airline reservations.
 class ReservationPage extends StatefulWidget {
@@ -16,6 +17,7 @@ class ReservationPage extends StatefulWidget {
 
 /// Holds everything that changes on the Reservation page.
 class _ReservationPageState extends State<ReservationPage> {
+  String t(String key) => AppTranslations.t(key);
   /// Saves the last reservation name, encrypted, for the next launch.
   final EncryptedSharedPreferences _prefs =
   EncryptedSharedPreferences();
@@ -44,8 +46,6 @@ class _ReservationPageState extends State<ReservationPage> {
   /// True after a failed submit, so missing fields show an error.
   bool _showErrors = false;
 
-  /// The language in use: 'US' for American English or 'UK' for British English.
-  String _language = 'US';
 
   /// The reservations shown in the list (kept in [ReservationRepository]).
   List<Reservation> get _reservations =>
@@ -60,12 +60,13 @@ class _ReservationPageState extends State<ReservationPage> {
   /// Initializes the customer, flight and reservation databases.
   Future<void> _loadData() async {
     try {
+      await AppTranslations.load();
       await CustomerRepository.init();
       await FlightRepository.init();
       await ReservationRepository.init();
     } catch (e) {
       if (mounted) {
-        _showMessage('Error loading data: $e');
+        _showMessage('${t('reservation_load_error')}: $e');
       }
     }
 
@@ -118,7 +119,7 @@ class _ReservationPageState extends State<ReservationPage> {
     if (CustomerRepository.customers.isEmpty ||
         FlightRepository.flights.isEmpty) {
       _showMessage(
-        'Add at least one customer and one flight first.',
+        t('reservation_need_customer_flight'),
       );
       return;
     }
@@ -192,7 +193,7 @@ class _ReservationPageState extends State<ReservationPage> {
         _travelDate == null) {
       setState(() => _showErrors = true);
 
-      _showMessage('Please complete every field.');
+      _showMessage(t('reservation_fill_all'));
 
       return;
     }
@@ -222,9 +223,9 @@ class _ReservationPageState extends State<ReservationPage> {
             ReservationRepository.reservations.last;
       });
 
-      _showMessage('Reservation saved successfully.');
+      _showMessage(t('reservation_saved'));
     } catch (e) {
-      _showMessage('Error saving reservation: $e');
+      _showMessage('${t('reservation_save_error')}: $e');
     }
   }
 
@@ -238,20 +239,20 @@ class _ReservationPageState extends State<ReservationPage> {
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
-          title: const Text('Delete Reservation?'),
+          title: Text(t('reservation_delete_title')) ,
           content: Text(
-            'Are you sure you want to delete ${reservation.name}?',
+            '${t('reservation_delete_confirm')} ${reservation.name}?',
           ),
           actions: [
             TextButton(
               onPressed: () =>
                   Navigator.pop(dialogContext, false),
-              child: const Text('Cancel'),
+              child: Text(t('reservation_cancel')) ,
             ),
             TextButton(
               onPressed: () =>
                   Navigator.pop(dialogContext, true),
-              child: const Text('Delete'),
+              child: Text(t('reservation_delete')) ,
             ),
           ],
         );
@@ -275,7 +276,7 @@ class _ReservationPageState extends State<ReservationPage> {
       _adding = false;
     });
 
-    _showMessage('Reservation deleted.');
+    _showMessage(t('reservation_deleted'));
   }
 
   /// Displays instructions for using the page.
@@ -284,19 +285,13 @@ class _ReservationPageState extends State<ReservationPage> {
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
-          title: const Text('Reservation Instructions'),
-          content: const Text(
-            'Press Add Reservation to create a booking. '
-                'Select an existing customer and flight. '
-                'Choose a travel date and enter a reservation name. '
-                'Press Save Reservation when finished. '
-                'Select a reservation to view its details or delete it.',
-          ),
+          title: Text(t('reservation_help_title')) ,
+          content: Text(t('reservation_help_body')) ,
           actions: [
             TextButton(
               onPressed: () =>
                   Navigator.pop(dialogContext),
-              child: const Text('Close'),
+              child: Text(t('reservation_close')) ,
             ),
           ],
         );
@@ -307,8 +302,8 @@ class _ReservationPageState extends State<ReservationPage> {
   /// Displays all saved reservations.
   Widget _reservationList() {
     if (_reservations.isEmpty) {
-      return const Center(
-        child: Text('No reservations have been made.'),
+      return Center(
+        child: Text(t('reservation_empty')),
       );
     }
 
@@ -327,7 +322,7 @@ class _ReservationPageState extends State<ReservationPage> {
             ),
             title: Text(reservation.name),
             subtitle: Text(
-              '${customer == null ? 'Unknown customer' : '${customer.firstName} ${customer.lastName}'}\n'
+              '${customer == null ? t('reservation_unknown_customer') : '${customer.firstName} ${customer.lastName}'}\n'
                   '${reservation.travelDate}',
             ),
             isThreeLine: true,
@@ -345,12 +340,12 @@ class _ReservationPageState extends State<ReservationPage> {
     return TextField(
       controller: _nameController,
       decoration: InputDecoration(
-        labelText: 'Reservation Name',
-        hintText: 'My summer vacation',
+        labelText: t('reservation_name'),
+        hintText: t('reservation_name_hint'),
         border: const OutlineInputBorder(),
         errorText:
         _showErrors && _nameController.text.trim().isEmpty
-            ? 'Required'
+            ? t('reservation_required')
             : null,
       ),
       onChanged: (_) {
@@ -376,7 +371,7 @@ class _ReservationPageState extends State<ReservationPage> {
       padding: const EdgeInsets.all(16),
       children: [
         Text(
-          'New Reservation',
+          t('reservation_new'),
           style: Theme.of(context).textTheme.titleLarge,
         ),
 
@@ -390,10 +385,10 @@ class _ReservationPageState extends State<ReservationPage> {
           initialValue: _selectedCustomer,
           isExpanded: true,
           decoration: InputDecoration(
-            labelText: 'Select Customer',
+            labelText: t('reservation_select_customer'),
             border: const OutlineInputBorder(),
             errorText: missingCustomer
-                ? 'Please select a customer'
+                ? t('reservation_customer_required')
                 : null,
           ),
           items: CustomerRepository.customers.map((customer) {
@@ -417,10 +412,10 @@ class _ReservationPageState extends State<ReservationPage> {
           initialValue: _selectedFlight,
           isExpanded: true,
           decoration: InputDecoration(
-            labelText: 'Select Flight',
+            labelText: t('reservation_select_flight'),
             border: const OutlineInputBorder(),
             errorText: missingFlight
-                ? 'Please select a flight'
+                ? t('reservation_flight_required')
                 : null,
           ),
           items: FlightRepository.flights.map((flight) {
@@ -449,17 +444,17 @@ class _ReservationPageState extends State<ReservationPage> {
           icon: const Icon(Icons.calendar_month),
           label: Text(
             _travelDate == null
-                ? 'Choose Travel Date'
-                : 'Travel Date: ${_formatDate(_travelDate!)}',
+                ? t('reservation_choose_date')
+                : '${t('reservation_travel_date')}: ${_formatDate(_travelDate!)}',
           ),
         ),
 
         if (missingDate)
-          const Padding(
-            padding: EdgeInsets.only(top: 8),
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
             child: Text(
-              'Please select a travel date.',
-              style: TextStyle(color: Colors.red),
+              t('reservation_date_required'),
+              style: const TextStyle(color: Colors.red),
             ),
           ),
 
@@ -468,7 +463,7 @@ class _ReservationPageState extends State<ReservationPage> {
         ElevatedButton.icon(
           onPressed: _saveReservation,
           icon: const Icon(Icons.save),
-          label: const Text('Save Reservation'),
+          label: Text(t('reservation_save')) ,
         ),
 
         TextButton(
@@ -478,7 +473,7 @@ class _ReservationPageState extends State<ReservationPage> {
               _showErrors = false;
             });
           },
-          child: const Text('Cancel'),
+          child: Text(t('reservation_cancel')) ,
         ),
       ],
     );
@@ -489,8 +484,8 @@ class _ReservationPageState extends State<ReservationPage> {
     final reservation = _selectedReservation;
 
     if (reservation == null) {
-      return const Center(
-        child: Text('Select a reservation to view details.'),
+      return Center(
+        child: Text(t('reservation_select_details')),
       );
     }
 
@@ -508,34 +503,34 @@ class _ReservationPageState extends State<ReservationPage> {
         const SizedBox(height: 20),
 
         _detailRow(
-          'Customer',
+          t('reservation_customer'),
           customer == null
-              ? 'Customer unavailable'
+              ? t('reservation_customer_unavailable')
               : '${customer.firstName} ${customer.lastName}',
         ),
 
         _detailRow(
-          'Travel Date',
+          t('reservation_travel_date'),
           reservation.travelDate,
         ),
 
         _detailRow(
-          'Departure',
-          flight?.departureCity ?? 'Flight unavailable',
+          t('reservation_departure'),
+          flight?.departureCity ?? t('reservation_flight_unavailable'),
         ),
 
         _detailRow(
-          'Destination',
-          flight?.destinationCity ?? 'Flight unavailable',
+          t('reservation_destination'),
+          flight?.destinationCity ?? t('reservation_flight_unavailable'),
         ),
 
         _detailRow(
-          'Departure Time',
+          t('reservation_departure_time'),
           flight?.departureTime ?? '—',
         ),
 
         _detailRow(
-          'Arrival Time',
+          t('reservation_arrival_time'),
           flight?.arrivalTime ?? '—',
         ),
 
@@ -544,7 +539,7 @@ class _ReservationPageState extends State<ReservationPage> {
         OutlinedButton.icon(
           onPressed: _deleteReservation,
           icon: const Icon(Icons.delete_outline),
-          label: const Text('Delete Reservation'),
+          label: Text(t('reservation_delete')) ,
           style: OutlinedButton.styleFrom(
             foregroundColor: Colors.red,
           ),
@@ -580,35 +575,14 @@ class _ReservationPageState extends State<ReservationPage> {
     final bool isWide =
         MediaQuery.of(context).size.width >= 700;
 
-    final String subtitle = _language == 'US'
-        ? 'Manage customers traveling on booked flights'
-        : 'Manage customers travelling on booked flights';
+    final String subtitle = t('reservation_subtitle');
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Reservations'),
+        title: Text(t('reservation_title')) ,
         actions: [
-          SegmentedButton<String>(
-            segments: const [
-              ButtonSegment(
-                value: 'US',
-                label: Text('US'),
-              ),
-              ButtonSegment(
-                value: 'UK',
-                label: Text('UK'),
-              ),
-            ],
-            selected: {_language},
-            onSelectionChanged: (selection) {
-              setState(() {
-                _language = selection.first;
-              });
-            },
-          ),
-
           IconButton(
-            tooltip: 'Instructions',
+            tooltip: t('reservation_help'),
             onPressed: _showHelp,
             icon: const Icon(Icons.help_outline),
           ),
@@ -645,9 +619,7 @@ class _ReservationPageState extends State<ReservationPage> {
                   ElevatedButton.icon(
                     onPressed: _addNewReservation,
                     icon: const Icon(Icons.add),
-                    label: const Text(
-                      'Add Reservation',
-                    ),
+                    label: Text(t('reservation_add')) ,
                   ),
 
                   const SizedBox(height: 12),
@@ -689,9 +661,7 @@ class _ReservationPageState extends State<ReservationPage> {
                 onPressed:
                 _addNewReservation,
                 icon: const Icon(Icons.add),
-                label: const Text(
-                  'Add Reservation',
-                ),
+                label: Text(t('reservation_add')) ,
               ),
             ),
 
@@ -714,7 +684,7 @@ class _ReservationPageState extends State<ReservationPage> {
             _selectedReservation = null;
           });
         },
-        tooltip: 'Back to reservations',
+        tooltip: t('reservation_back'),
         child: const Icon(Icons.arrow_back),
       )
           : null,

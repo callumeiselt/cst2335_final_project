@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'FlightRepository.dart';
+import 'AppTranslations.dart';
 
 /// The Flight List part of the project.
 ///
@@ -15,6 +16,7 @@ class FlightListPage extends StatefulWidget {
 
 /// Holds everything that changes on the Flight List page.
 class _FlightListPageState extends State<FlightListPage> {
+  String t(String key) => AppTranslations.t(key);
   /// Controller for the departure city field.
   final TextEditingController _departure = TextEditingController();
   /// Controller for the destination city field.
@@ -34,8 +36,6 @@ class _FlightListPageState extends State<FlightListPage> {
   /// True until the database has finished loading.
   bool _isLoading = true;
 
-  /// The language in use: 'US' for American English or 'UK' for British English.
-  String _language = 'US';
 
   @override
   void initState() {
@@ -46,6 +46,7 @@ class _FlightListPageState extends State<FlightListPage> {
   /// Opens the database and loads the saved flights, then shows the page.
   Future<void> _loadFlights() async {
     try {
+      await AppTranslations.load();
       await FlightRepository.init();
 
       if (!mounted) return;
@@ -60,7 +61,7 @@ class _FlightListPageState extends State<FlightListPage> {
         _isLoading = false;
       });
 
-      _showMessage('Could not load flights: $e');
+      _showMessage('${t('flight_load_error')}: $e');
     }
   }
 
@@ -156,7 +157,7 @@ class _FlightListPageState extends State<FlightListPage> {
           isTime ? const Icon(Icons.access_time) : null,
           errorText:
           (_showErrors && controller.text.trim().isEmpty)
-              ? 'Required'
+              ? t('flight_required')
               : null,
         ),
       ),
@@ -204,7 +205,7 @@ class _FlightListPageState extends State<FlightListPage> {
     });
 
     if (!_allFilled()) {
-      _showMessage('Please fill in all fields.');
+      _showMessage(t('flight_fill_all'));
       return;
     }
 
@@ -223,9 +224,9 @@ class _FlightListPageState extends State<FlightListPage> {
         _showForm = false;
       });
 
-      _showMessage('Flight added successfully.');
+      _showMessage(t('flight_added'));
     } catch (e) {
-      _showMessage('Could not add flight: $e');
+      _showMessage('${t('flight_add_error')}: $e');
     }
   }
 
@@ -238,7 +239,7 @@ class _FlightListPageState extends State<FlightListPage> {
     });
 
     if (!_allFilled()) {
-      _showMessage('Please fill in all fields.');
+      _showMessage(t('flight_fill_all'));
       return;
     }
 
@@ -258,9 +259,9 @@ class _FlightListPageState extends State<FlightListPage> {
         _showForm = false;
       });
 
-      _showMessage('Flight updated successfully.');
+      _showMessage(t('flight_updated'));
     } catch (e) {
-      _showMessage('Could not update flight: $e');
+      _showMessage('${t('flight_update_error')}: $e');
     }
   }
 
@@ -271,18 +272,16 @@ class _FlightListPageState extends State<FlightListPage> {
     final bool? confirm = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Delete Flight'),
-        content: const Text(
-          'Are you sure you want to delete this flight?',
-        ),
+        title: Text(t('flight_delete_title')) ,
+        content: Text(t('flight_delete_confirm')) ,
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
+            child: Text(t('flight_cancel')) ,
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Delete'),
+            child: Text(t('flight_delete')) ,
           ),
         ],
       ),
@@ -298,17 +297,17 @@ class _FlightListPageState extends State<FlightListPage> {
         _showForm = false;
       });
 
-      _showMessage('Flight deleted successfully.');
+      _showMessage(t('flight_deleted'));
     } catch (e) {
-      _showMessage('Could not delete flight: $e');
+      _showMessage('${t('flight_delete_error')}: $e');
     }
   }
 
   /// The list side: shows every flight, or a message when there are none.
   Widget _flightList() {
     if (FlightRepository.flights.isEmpty) {
-      return const Center(
-        child: Text('No flights have been added yet.'),
+      return Center(
+        child: Text(t('flight_empty')),
       );
     }
 
@@ -324,8 +323,8 @@ class _FlightListPageState extends State<FlightListPage> {
               '${flight.departureCity} → ${flight.destinationCity}',
             ),
             subtitle: Text(
-              'Departure: ${flight.departureTime}\n'
-                  'Arrival: ${flight.arrivalTime}',
+              '${t('flight_departure_prefix')}: ${flight.departureTime}\n'
+                  '${t('flight_arrival_prefix')}: ${flight.arrivalTime}',
             ),
             isThreeLine: true,
             selected: _selectedFlight?.id == flight.id,
@@ -345,19 +344,19 @@ class _FlightListPageState extends State<FlightListPage> {
         children: [
           Text(
             _selectedFlight == null
-                ? 'Add Flight'
-                : 'Update Flight',
+                ? t('flight_add')
+                : t('flight_update'),
             style: Theme.of(context).textTheme.headlineSmall,
           ),
 
           const SizedBox(height: 20),
 
-          _field('Departure city', _departure),
+          _field(t('flight_departure'), _departure),
 
-          _field('Destination city', _destination),
+          _field(t('flight_destination'), _destination),
 
           _field(
-            'Departure time',
+            t('flight_departure_time'),
             _departureTime,
             isTime: true,
             onTap: () => _pickTime(
@@ -367,7 +366,7 @@ class _FlightListPageState extends State<FlightListPage> {
           ),
 
           _field(
-            'Arrival time',
+            t('flight_arrival_time'),
             _arrivalTime,
             isTime: true,
             onTap: () => _pickTime(
@@ -381,12 +380,12 @@ class _FlightListPageState extends State<FlightListPage> {
           if (_selectedFlight == null)
             ElevatedButton(
               onPressed: _submitFlight,
-              child: const Text('Submit'),
+              child: Text(t('flight_submit')) ,
             )
           else
             ElevatedButton(
               onPressed: _updateFlight,
-              child: const Text('Update'),
+              child: Text(t('flight_update')) ,
             ),
 
           if (_selectedFlight != null)
@@ -396,7 +395,7 @@ class _FlightListPageState extends State<FlightListPage> {
                 backgroundColor: Colors.red,
                 foregroundColor: Colors.white,
               ),
-              child: const Text('Delete'),
+              child: Text(t('flight_delete')) ,
             ),
 
           OutlinedButton(
@@ -406,7 +405,7 @@ class _FlightListPageState extends State<FlightListPage> {
                 _showForm = false;
               });
             },
-            child: const Text('Close'),
+            child: Text(t('flight_close')) ,
           ),
         ],
       ),
@@ -417,21 +416,17 @@ class _FlightListPageState extends State<FlightListPage> {
   Widget _helpButton() {
     return IconButton(
       icon: const Icon(Icons.help_outline),
-      tooltip: 'Help',
+      tooltip: t('flight_help'),
       onPressed: () {
         showDialog(
           context: context,
           builder: (context) => AlertDialog(
-            title: const Text('Flight List Help'),
-            content: const Text(
-              'Use this page to add, view, update, and delete flights.\n\n'
-                  'Select a flight to edit its information. '
-                  'Use the clock icons to choose departure and arrival times.',
-            ),
+            title: Text(t('flight_help_title')) ,
+            content: Text(t('flight_help_body')) ,
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(context),
-                child: const Text('Close'),
+                child: Text(t('flight_close')) ,
               ),
             ],
           ),
@@ -445,32 +440,12 @@ class _FlightListPageState extends State<FlightListPage> {
     final bool isWide =
         MediaQuery.of(context).size.width >= 700;
 
-    final String subtitle = _language == 'US'
-        ? 'Traveling between destinations'
-        : 'Travelling between destinations';
+    final String subtitle = t('flight_subtitle');
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Flight List'),
+        title: Text(t('flight_title')) ,
         actions: [
-          SegmentedButton<String>(
-            segments: const [
-              ButtonSegment(
-                value: 'US',
-                label: Text('US'),
-              ),
-              ButtonSegment(
-                value: 'UK',
-                label: Text('UK'),
-              ),
-            ],
-            selected: {_language},
-            onSelectionChanged: (selection) {
-              setState(() {
-                _language = selection.first;
-              });
-            },
-          ),
           _helpButton(),
           const SizedBox(width: 8),
         ],
@@ -499,7 +474,7 @@ class _FlightListPageState extends State<FlightListPage> {
                   ElevatedButton.icon(
                     onPressed: _addNewFlight,
                     icon: const Icon(Icons.add),
-                    label: const Text('Add Flight'),
+                    label: Text(t('flight_add')),
                   ),
                   const SizedBox(height: 12),
                   Expanded(child: _flightList()),
@@ -510,9 +485,9 @@ class _FlightListPageState extends State<FlightListPage> {
             Expanded(
               child: _showForm
                   ? _detailsPage()
-                  : const Center(
+                  : Center(
                 child: Text(
-                  'Select a flight or add a new flight.',
+                  t('flight_select'),
                 ),
               ),
             ),
@@ -532,7 +507,7 @@ class _FlightListPageState extends State<FlightListPage> {
             ElevatedButton.icon(
               onPressed: _addNewFlight,
               icon: const Icon(Icons.add),
-              label: const Text('Add Flight'),
+              label: Text(t('flight_add')),
             ),
             const SizedBox(height: 12),
             Expanded(child: _flightList()),

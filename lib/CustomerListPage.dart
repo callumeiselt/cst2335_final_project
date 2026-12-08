@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:encrypted_shared_preferences/encrypted_shared_preferences.dart';
+import 'AppTranslations.dart';
 import 'CustomerRepository.dart';
 
 /// The Customer List part of the project.
@@ -15,6 +16,7 @@ class CustomerListPage extends StatefulWidget {
 
 /// Holds everything that changes on the Customer List page.
 class CustomerListPageState extends State<CustomerListPage> {
+  String t(String key) => AppTranslations.t(key);
   /// Saves the previous customer, encrypted, so it can be copied later.
   final EncryptedSharedPreferences _prefs = EncryptedSharedPreferences();
 
@@ -59,14 +61,19 @@ class CustomerListPageState extends State<CustomerListPage> {
     _address = TextEditingController();
     _birthday = TextEditingController();
 
-    // Open the database and load the saved customers.
-    CustomerRepository.init().then((_) {
-      if (mounted) {
-        setState(() {
-          _loading = false;
-        });
-      }
-    });
+    // Load the selected language before loading the customer database.
+    _loadPage();
+  }
+
+
+  Future<void> _loadPage() async {
+    await AppTranslations.load();
+    await CustomerRepository.init();
+    if (mounted) {
+      setState(() {
+        _loading = false;
+      });
+    }
   }
 
   @override
@@ -148,17 +155,16 @@ class CustomerListPageState extends State<CustomerListPage> {
         context: context,
         barrierDismissible: false,
         builder: (BuildContext dialogContext) => AlertDialog(
-          title: const Text('Copy previous customer?'),
-          content: const Text(
-              'Copy the fields from the last customer you added, or start with a blank form?'),
+          title: Text(t('customer_copy_title')),
+          content: Text(t('customer_copy_body')),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialogContext, true),
-              child: const Text('Copy'),
+              child: Text(t('customer_copy')),
             ),
             TextButton(
               onPressed: () => Navigator.pop(dialogContext, false),
-              child: const Text('Blank'),
+              child: Text(t('customer_blank')),
             ),
           ],
         ),
@@ -205,7 +211,7 @@ class CustomerListPageState extends State<CustomerListPage> {
       setState(() {
         _showErrors = true;
       });
-      _snack('Please fill in all fields.');
+      _snack(t('customer_fill_all'));
       return;
     }
 
@@ -225,7 +231,7 @@ class CustomerListPageState extends State<CustomerListPage> {
       _showErrors = false;
       _fillForm('', '', '', '');
     });
-    _snack('Customer added.');
+    _snack(t('customer_added'));
   }
 
   /// Update button: saves the changed details of the selected customer.
@@ -234,7 +240,7 @@ class CustomerListPageState extends State<CustomerListPage> {
       setState(() {
         _showErrors = true;
       });
-      _snack('Please fill in all fields.');
+      _snack(t('customer_fill_all'));
       return;
     }
 
@@ -253,7 +259,7 @@ class CustomerListPageState extends State<CustomerListPage> {
       selectedItem = updated;
       _showErrors = false;
     });
-    _snack('Customer updated.');
+    _snack(t('customer_updated'));
   }
 
   /// Delete button: asks first, then removes the customer from the database and list.
@@ -261,17 +267,17 @@ class CustomerListPageState extends State<CustomerListPage> {
     final bool? sure = await showDialog<bool>(
       context: context,
       builder: (BuildContext dialogContext) => AlertDialog(
-        title: const Text('Delete customer?'),
+        title: Text(t('customer_delete_title')),
         content: Text(
-            'Delete ${selectedItem!.firstName} ${selectedItem!.lastName}? This cannot be undone.'),
+            '${t('customer_delete_confirm')} ${selectedItem!.firstName} ${selectedItem!.lastName}?'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Delete'),
+            child: Text(t('customer_delete')) ,
           ),
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Cancel'),
+            child: Text(t('customer_cancel')) ,
           ),
         ],
       ),
@@ -286,7 +292,7 @@ class CustomerListPageState extends State<CustomerListPage> {
       selectedItem = null;
       _fillForm('', '', '', '');
     });
-    _snack('Customer deleted.');
+    _snack(t('customer_deleted'));
   }
 
   /// The help action in the ActionBar: shows how to use this page.
@@ -294,16 +300,12 @@ class CustomerListPageState extends State<CustomerListPage> {
     showDialog<void>(
       context: context,
       builder: (BuildContext dialogContext) => AlertDialog(
-        title: const Text('How to use this page'),
-        content: const Text(
-            '1. Press "Add Customer" to open the form.\n'
-                '2. Fill in every field and press Submit.\n'
-                '3. Tap a customer in the list to see their details.\n'
-                '4. Press Update to save changes or Delete to remove the customer.'),
+        title: Text(t('customer_help_title')),
+        content: Text(t('customer_help_body')),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('OK'),
+            child: Text(t('customer_ok')) ,
           ),
         ],
       ),
@@ -324,7 +326,7 @@ class CustomerListPageState extends State<CustomerListPage> {
           labelText: label,
           suffixIcon: isDate ? const Icon(Icons.calendar_today) : null,
           errorText: (_showErrors && controller.text.trim().isEmpty)
-              ? 'Required'
+              ? t('customer_required')
               : null,
         ),
       ),
@@ -343,13 +345,13 @@ class CustomerListPageState extends State<CustomerListPage> {
             child: ElevatedButton.icon(
               onPressed: _startAdd,
               icon: const Icon(Icons.person_add),
-              label: const Text('Add Customer'),
+              label: Text(t('customer_add')) ,
             ),
           ),
           const SizedBox(height: 12),
           Expanded(
             child: customers.isEmpty
-                ? const Center(child: Text('There are no customers yet'))
+                ? Center(child: Text(t('customer_empty')))
                 : ListView.builder(
               itemCount: customers.length,
               itemBuilder: (context, rowNum) {
@@ -374,8 +376,8 @@ class CustomerListPageState extends State<CustomerListPage> {
   /// The form side: used for a new customer and for the details of a selected one.
   Widget detailsPage() {
     if (!adding && selectedItem == null) {
-      return const Center(
-        child: Text('Select a customer or press Add Customer'),
+      return Center(
+        child: Text(t('customer_select')),
       );
     }
 
@@ -385,14 +387,14 @@ class CustomerListPageState extends State<CustomerListPage> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            adding ? 'New Customer' : 'Customer ID: ${selectedItem!.id}',
+            adding ? t('customer_new') : '${t('customer_id')}: ${selectedItem!.id}',
             style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 16),
-          _field('First name', _first),
-          _field('Last name', _last),
-          _field('Address', _address),
-          _field('Birthday', _birthday, isDate: true),
+          _field(t('customer_first'), _first),
+          _field(t('customer_last'), _last),
+          _field(t('customer_address'), _address),
+          _field(t('customer_birthday'), _birthday, isDate: true),
           Wrap(
             spacing: 12,
             runSpacing: 12,
@@ -400,25 +402,25 @@ class CustomerListPageState extends State<CustomerListPage> {
                 ? [
               ElevatedButton(
                 onPressed: _submit,
-                child: const Text('Submit'),
+                child: Text(t('customer_submit')) ,
               ),
               OutlinedButton(
                 onPressed: _closeForm,
-                child: const Text('Cancel'),
+                child: Text(t('customer_cancel')) ,
               ),
             ]
                 : [
               ElevatedButton(
                 onPressed: _update,
-                child: const Text('Update'),
+                child: Text(t('customer_update')) ,
               ),
               ElevatedButton(
                 onPressed: _delete,
-                child: const Text('Delete'),
+                child: Text(t('customer_delete')) ,
               ),
               OutlinedButton(
                 onPressed: _closeForm,
-                child: const Text('Close'),
+                child: Text(t('customer_close')) ,
               ),
             ],
           ),
@@ -453,11 +455,11 @@ class CustomerListPageState extends State<CustomerListPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Customer List'),
+        title: Text(t('customer_title')) ,
         actions: [
           IconButton(
             icon: const Icon(Icons.help_outline),
-            tooltip: 'Help',
+            tooltip: t('customer_help'),
             onPressed: _showHelp,
           ),
         ],
